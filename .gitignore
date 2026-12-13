@@ -1,4 +1,24 @@
+# Dependencies
 /deps/
-/gateway.json
-/discordia.log
+
+# Logs
+/logs/
+*.log
+
+# Secrets / local env
 /.env
+.env.local
+.env.*.local
+
+# Generated / downloaded binaries
+luvi**
+/lit
+/lit.zip
+/luvit
+
+# Runtime artifacts
+/.session
+/gateway.json
+
+# OS / editor
+.DS_Store

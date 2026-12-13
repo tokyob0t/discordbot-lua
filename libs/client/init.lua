@@ -1,20 +1,29 @@
-require('utils/globals')
-require('discordia-slash').util.tools() -- if i remove this line, the bot wont use commands; wtf???
+local Client = require('discordia').Client
 
-local CLIENT = require('discordia').Client({
-    dateTime = '| %T ',
-})
+local env = require('utils/dotenv').loadDotenv()
 
-CLIENT:useApplicationCommands()
+require('discordia-slash')
 
-local onReady = require('client/onReady')
-local onSlashCommand = require('client/onSlashCommand')
-local onMessageCreate = function(message) end
+local client = Client({
+    dateTime = '%T ',
+    logFile = env.LOG_FILE,
+}):useApplicationCommands()
 
-CLIENT:on('ready', function() return onReady(CLIENT) end)
+local onMessageCreate = require('client/handlers/onMessageCreate')
+local onReady = require('client/handlers/onReady')
+local onSlashCommand = require('client/handlers/onSlashCommand')
+-- local onMessageCreate = function(message) print(message) end
 
-CLIENT:on('slashCommand', function(...) return onSlashCommand(...) end)
+client:on('ready', function(...)
+    return onReady(client)
+end)
 
-CLIENT:on('messageCreate', function(...) return onMessageCreate(...) end)
+client:on('slashCommand', function(...)
+    return onSlashCommand(client, ...)
+end)
 
-return CLIENT
+client:on('messageCreate', function(...)
+    onMessageCreate(client, ...)
+end)
+
+return client

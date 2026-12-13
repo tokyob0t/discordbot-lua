@@ -11,18 +11,20 @@ local json = require('json')
 ---@field url string
 local Response = {}
 
-Response.new = function(tbl, body)
+Response.new = function(args, body)
     local res = setmetatable({}, { __index = Response })
 
     res.text = body
-    res.status_code = tbl.code
-    res.reason_phrase = tbl.reason
+    res.status_code = args.code
+    res.reason_phrase = args.reason
     res.ok = res.status_code >= 200 and res.status_code < 300
 
     return res
 end
 
-Response.json = function(self) return json.parse(self.text) end
+Response.json = function(self)
+    return json.parse(self.text)
+end
 
 Response.toString = function(self)
     return json.encode({
@@ -36,39 +38,48 @@ end
 
 local R = {}
 
----@param tbl string | { url: string, params?: table<string, any>, headers?: table<string, string>}
+---@param args string | { url: string, params?: table<string, any>, headers?: table<string, string>, body?: string }
 ---@param callback fun(res: Response): any
-R.get = async(function(tbl, callback)
-    if type(tbl) == 'string' then
-        tbl = { url = tbl, headers = {}, params = {} }
+R.request = async(function(method, args, callback)
+    if type(args) == 'string' then
+        args = { url = args, headers = {}, params = {} }
     end
 
-    tbl.headers = tbl.headers or {}
-    tbl.params = tbl.params or {}
+    if args.headers == nil then
+        args.headers = {}
+    end
+
+    if args.params == nil then
+        args.params = {}
+    end
 
     local headers, params = {}, {}
 
-    for key, value in pairs(tbl.headers) do
+    for key, value in pairs(args.headers) do
         table.insert(headers, { key, value })
     end
 
-    for key, value in pairs(tbl.params) do
-        local val
+    for key, value in pairs(args.params) do
+        local v
 
         if type(value) == 'table' then
-            val = table.concat(value, ',')
+            v = table.concat(value, ',')
         else
-            val = tostring(value)
+            v = tostring(value)
         end
 
-        table.insert(params, string.format('%s=%s', key, val))
+        table.insert(params, string.format('%s=%s', key, v))
     end
 
-    tbl.url = string.format('%s?%s', tbl.url, table.concat(params, '&'))
+    args.url = string.format('%s?%s', args.url, table.concat(params, '&'))
 
-    local res, body = http.request('GET', tbl.url, headers, nil, nil)
+    local res, body = http.request(method, args.url, headers, nil, nil)
 
     callback(Response.new(res, body))
 end)
+
+function R.get(args, callback)
+    return R.request('GET', args, callback)
+end
 
 return R
